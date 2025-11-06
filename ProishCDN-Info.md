@@ -1,32 +1,92 @@
-# ProishCDN
+# CDN (content delivery network)
 
-Description
------------
-This folder contains a small content delivery / file-serving tool used to host public and private files. It includes an API endpoint for serving files and HTML upload UIs for authenticated uploads.
+Overview
+--------
+This folder contains a lightweight content-serving and upload helper. It provides a simple HTTP API for serving public assets and optionally serving or accepting private uploads when an API token is supplied. The implementation is intended for development and small-scale use; it exposes endpoints for file retrieval and uploads and is designed to be referenced by other tools in this repository.
 
-Key files
----------
-- `api.php` — Main file-serving API. Serves files from `/public` and, when authenticated via an API token, from `/private`. Implements directory traversal protections and upload handlers.
-- `index.html` — Documentation and examples for using the CDN API.
+Top-level files
+---------------
+- `api.php` — Primary HTTP endpoint. Supports file retrieval from `public/` and (when a token is supplied) from `private/`. Also implements upload handling and simple response JSON for programmatic consumers.
+- `index.html` — Basic documentation and examples demonstrating how to call the `api.php` endpoints from a browser or curl.
+- `public/` — Directory for public assets that can be served without authentication.
+- `private/` — Directory for private assets; access is gated by the API token mechanism implemented in `api.php`.
 
-Usage
------
-1. Put public assets into the `public/` subfolder.
-2. For private assets, place files under `private/` and access them with the `auth` query parameter and a valid token.
-3. Upload endpoints are protected by upload tokens passed as `auth` in the upload URL. Use the included upload UI or POST files directly.
+Configuration
+-------------
+Configuration values are read from environment variables or constants set by the running environment. Typical settings include:
 
-Security notes
---------------
-- Do NOT commit API tokens or secrets to the repository. Configure tokens via environment variables (the code reads `MAIN_API_KEY`, `UPLOAD_API_KEY`, and `PRIVATE_API_UPLOAD_KEY`).
-- Remove any debug logging that prints auth tokens before publishing.
-- Rotate any tokens that were previously committed.
+- `MAIN_API_KEY` — primary read token used by the API to authorize private access.
+- `UPLOAD_API_KEY` — token used to authorize web uploads.
+- `PRIVATE_API_UPLOAD_KEY` — optional upload-scoped key for private uploads.
 
-Testing
--------
-Run a local PHP server in this folder and try requesting files and using the upload UI:
+Example API usage
+-----------------
+
+1) Retrieve a public file (GET)
+
+```http
+GET /api.php?file=public/logo.png
+```
+
+Response: binary stream with appropriate Content-Type (e.g., `image/png`).
+
+2) Retrieve a private file (GET with token)
+
+```http
+GET /api.php?file=private/secret.pdf&auth=REDACTED_TOKEN
+```
+
+Response: binary stream for authorized requests; JSON error payload for unauthorized or missing files.
+
+3) Upload a file (POST multipart/form-data)
+
+Request fields:
+- `auth` — upload API key
+- `uploadedFile` — file field containing the uploaded file
+
+Successful upload returns a JSON object with `success: true` and a `message` string.
+
+API response examples (JSON)
+
+Retrieve file list:
+
+```json
+{
+	"success": true,
+	"files": ["public/logo.png", "public/styles.css"]
+}
+```
+
+Upload success:
+
+```json
+{
+	"success": true,
+	"message": "File uploaded successfully.",
+	"path": "private/uploads/example.txt"
+}
+```
+
+Developer notes and integration
+--------------------------------
+- When integrating with other tools in this repository, reference `api.php` endpoints by path. Tools that need to upload files should POST to `api.php?action=upload` (or the implemented action name) and include the upload token in the request.
+- Logging and diagnostics are written to the runtime environment (stdout, error logs) or local log files depending on server configuration.
+
+Testing and local run
+---------------------
+Start a local PHP server from the repository root for quick iteration:
 
 ```powershell
-cd 'C:\path\to\proish-webtools\cdn'
-php -S localhost:8000
+cd 'C:\Users\Administrator\Documents\GitHub\proish-webtools\cdn'
+php -S 127.0.0.1:8000 -t .
 ```
-Open http://localhost:8000/api.php?file=[path] in your browser.
+
+Then open `http://127.0.0.1:8000/index.html` for examples or call `api.php` endpoints programmatically.
+
+Changelog
+---------
+- 2025-11-06: Initial detailed README created; documents public/private retrieval and upload flows.
+
+Notes
+-----
+This README focuses on interface and integration details for the CDN helper and provides concise examples for programmatic access.

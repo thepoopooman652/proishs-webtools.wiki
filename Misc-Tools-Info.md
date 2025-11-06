@@ -18,11 +18,6 @@ This folder contains short, self-contained PHP utilities used for quick tasks an
 - `image-search.php`
 	- Purpose: Image search UI that queries Google's Custom Search JSON API and displays results.
 	- Behavior: Submits a query to `https://www.googleapis.com/customsearch/v1` using a hard-coded API key and CSE ID, shows thumbnails, supports pagination.
-	- Security finding (ACTION REQUIRED): The file contains a literal API key and CSE id near the top. Example pattern found: `$apiKey = 'AIzaSy...'; $cseId = '...';` — DO NOT commit such keys to a public repo.
-	- Recommended actions:
-		- Remove the literal API key and CSE id from the source.
-		- Read them from environment variables or a local, gitignored configuration file (e.g., `.env`) instead.
-		- Rotate the API key if it was used while the code was public.
 
 - `ip-info.php`
 	- Purpose: IP geolocation lookup using `https://freeipapi.com/api/json/[IP]`.

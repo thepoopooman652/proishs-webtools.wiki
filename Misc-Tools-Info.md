@@ -1,51 +1,59 @@
 
-# misc-tools
+# misc-tools — small utilities and demos
 
-This folder contains short, self-contained PHP utilities used for quick tasks and demos. Below is a file-by-file summary, and notes about what each does.
+Overview
+--------
+`misc-tools` is a collection of short, self-contained PHP utilities intended for local use, quick demonstrations, and ad-hoc tasks. Each script is focused on a single purpose and exposes a simple web interface for interactive use.
 
-## Files and explanations
+File catalog and behavior
+-------------------------
 
 - `index.php`
-	- Purpose: Dynamic file index that lists all `.php` and `.html` files in the directory and links to them.
-	- Behavior: Uses `glob('*.{php,html}', GLOB_BRACE)` to enumerate files and excludes itself.
-	- Notes: Safe to run. Useful entry point for browsing the small toolset.
+	- Role: directory index for the toolset. Enumerates files in the folder and renders clickable links to each tool.
+	- Behavior: uses glob to find matching files and excludes the index itself from the listing.
 
 - `calc.php`
-	- Purpose: Small calculator UI with optional graphing mode.
-	- Behavior: Parses simple "Number Operator Number" expressions on the server (safe parsing, no `eval()`), and includes a client-side graphing helper that turns `y = ...` expressions into a Chart.js line chart using `new Function()` for the math expression.
-	- Caveats & security: Server-side parsing is restricted and safe. Client-side graphing uses `new Function('x', ...)` — this executes user-provided text in the browser. It's acceptable for a local tool, but avoid exposing it to untrusted users.
+	- Role: calculator UI with optional graphing mode.
+	- Behavior: evaluates arithmetic expressions (server-side parser for numeric expressions) and provides a client-side graphing helper that converts `y = ...` expressions into Chart.js line plots.
 
 - `image-search.php`
-	- Purpose: Image search UI that queries Google's Custom Search JSON API and displays results.
-	- Behavior: Submits a query to `https://www.googleapis.com/customsearch/v1` using a hard-coded API key and CSE ID, shows thumbnails, supports pagination.
+	- Role: image search front-end that calls an external search API and shows thumbnails and pagination.
+	- Behavior: accepts a query term, sends an HTTP request to the configured image search endpoint, and renders results as a tile grid with thumbnails and links to the full-size image.
 
 - `ip-info.php`
-	- Purpose: IP geolocation lookup using `https://freeipapi.com/api/json/[IP]`.
-	- Behavior: Submits a request to the external free IP API, shows parsed fields in a table or raw JSON, optionally links to Google Maps for lat/long.
-	- Notes: Depends on an external API — no API keys stored locally. Be mindful of rate limits of the chosen API. Uses `file_get_contents()` with a custom User-Agent.
+	- Role: IP geolocation lookup.
+	- Behavior: calls a public IP geolocation API and displays structured output (country, region, city, latitude/longitude) and a raw JSON view.
 
 - `lorem-ipsum.php`
-	- Purpose: Lorem ipsum generator (words/sentences/paragraphs).
-	- Behavior: Generates randomized placeholder text, with limits (max 100 items) and safe defaults.
-	- Notes: Safe to run locally. No external dependencies.
+	- Role: placeholder text generator.
+	- Behavior: generates words, sentences, or paragraphs with configurable counts and formats them for copy-paste.
 
 - `password-gen.php`
-	- Purpose: Generate random passwords with options for length and character sets.
-	- Behavior: Server-side generator guarantees at least one char from each selected type, shuffles, and displays a copy button that uses the Clipboard API.
-	- Security notes: Generated passwords show in the browser; treat them as sensitive. The generator is fine for testing but not a replacement for platform password management best practices.
+	- Role: password generator UI.
+	- Behavior: generates random passwords server-side with configurable length and character set options; provides a copy-to-clipboard button in the UI.
 
 - `wikipedia-search.php`
-	- Purpose: Searches Wikipedia via the MediaWiki API and displays results/snippets.
-	- Behavior: Uses `file_get_contents()` against `https://en.wikipedia.org/w/api.php` with a custom User-Agent and returns top results.
-	- Notes: Safe; respects API policy by sending a User-Agent header. No secrets involved.
+	- Role: search UI for Wikipedia.
+	- Behavior: queries the MediaWiki API for the provided term and displays search results and short snippets.
 
-## Testing & usage
-
-To quickly test the tools locally using PHP's built-in server:
+Usage examples
+--------------
+1) Start a local server for experimentation:
 
 ```powershell
 cd 'C:\Users\Administrator\Documents\GitHub\proish-webtools\misc-tools'
-php -S localhost:8000
+php -S 127.0.0.1:8000 -t .
 ```
 
-Then open `http://localhost:8000/index.php` and click the tool you want to try.
+2) Open `http://127.0.0.1:8000/index.php` in a browser and select a tool to run.
+
+Developer notes
+---------------
+- Each script is designed to be small and self-contained. For production use, factor common logic into shared helpers under `lib/` and standardize configuration.
+- Scripts that call external APIs include simple HTTP request logic; adapt the request layer to use a shared HTTP helper for consistent behavior and retry policies.
+
+Changelog
+---------
+- 2025-11-06: Consolidated file-by-file descriptions and usage examples for local testing.
+
+This document focuses on the function and usage of each script in `misc-tools` and provides quick local-run instructions for testing and exploration.

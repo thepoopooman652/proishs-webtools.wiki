@@ -26,13 +26,7 @@ API endpoints (summary)
 - `api.php?action=delete-file` (POST)
   - Parameters: `path`. Moves the file into a `deleted-files/` subdirectory with a timestamp prefix (soft-delete).
 
-What I inspected
------------------
-- `api.php` — well structured with a `get_safe_path()` helper that uses `realpath()` to prevent traversal and checks that a file lives either in the root `files/` folder or in `files/<user_ip>/`.
-- `index.php` — modern UI with CodeMirror, client-side logic for building a simple file tree, loading files, uploads and deletes.
-- `files/welcome.txt` — single shared read-only file configured in `READ_ONLY_FILES`.
-
-Security findings & recommended fixes (prioritized)
+Security findings & recommended fixes (TODO) (prioritized)
 --------------------------------------------------
 1. No authentication / weak user model (HIGH)
 	- Current design maps users to `$_SERVER['REMOTE_ADDR']`. This is not a secure identity: users behind NAT, proxies or load balancers can share IPs and REMOTE_ADDR can be spoofed in some setups.

@@ -11,6 +11,35 @@ Top-level structure
 - `php/` — server-side helpers and lightweight API scripts. Example subfolders may include `APIs/` for tiny HTTP endpoints and `helpers/` for common PHP functions.
 - `lib.md` — this file: notes about purpose, usage and developer guidance.
 
+Suggested file layout within `php/` (convention)
+-----------------------------------------------
+- `php/APIs/` — lightweight HTTP endpoints that can be mounted by tools (e.g., `file-api.php`). Keep endpoint files small and focused on a single action set.
+- `php/helpers/` — pure-PHP helper functions grouped by purpose (`file_helpers.php`, `string_helpers.php`, `http_client.php`).
+- `php/tests/` — optional PHPUnit tests for helpers.
+
+Code examples
+-------------
+1) Shared file helper usage (PHP)
+
+```php
+// Load a shared helper from a tool
+require_once __DIR__ . '/../lib/php/helpers/file_helpers.php';
+
+$content = read_text_file(__DIR__ . '/../some/tool/files/example.txt');
+echo sanitize_text_for_display($content);
+```
+
+2) Shared JS helper usage (client)
+
+```html
+<script src="/lib/js/dom-utils.js"></script>
+<script>
+	window.addEventListener('DOMContentLoaded', () => {
+		ProishLib.dom.ready(() => ProishLib.dom.initWidgets());
+	});
+</script>
+```
+
 How this directory is used (examples)
 ------------------------------------
 

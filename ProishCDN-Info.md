@@ -25,7 +25,8 @@ Example API usage
 1) Retrieve a public file (GET)
 
 ```http
-GET /api.php?file=public/logo.png
+GET /api.php?file=logo.png
+GET /api.php?file=images/logo.png
 ```
 
 Response: binary stream with appropriate Content-Type (e.g., `image/png`).
@@ -33,7 +34,8 @@ Response: binary stream with appropriate Content-Type (e.g., `image/png`).
 2) Retrieve a private file (GET with token)
 
 ```http
-GET /api.php?file=private/secret.pdf&auth=REDACTED_TOKEN
+GET /api.php?file=secret.pdf&auth=REDACTED_TOKEN
+GET /api.php?file=documents/secret.pdf&auth=REDACTED_TOKEN
 ```
 
 Response: binary stream for authorized requests; JSON error payload for unauthorized or missing files.
@@ -86,6 +88,7 @@ Then open `http://127.0.0.1:8000/index.html` for examples or call `api.php` endp
 Changelog
 ---------
 - 2025-11-06: Initial detailed README created; documents public/private retrieval and upload flows.
+- 2025-11-06: Updated request examples
 
 Notes
 -----

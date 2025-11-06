@@ -1,7 +1,7 @@
 
 # misc-tools
 
-This folder contains short, self-contained PHP utilities used for quick tasks and demos. Below is a file-by-file summary, notes about what each does, and security/testing recommendations.
+This folder contains short, self-contained PHP utilities used for quick tasks and demos. Below is a file-by-file summary, and notes about what each does.
 
 ## Files and explanations
 

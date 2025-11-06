@@ -55,7 +55,7 @@ Security findings & recommended fixes (TODO) (prioritized)
 7. Deletion quarantine location (LOW)
 	- Deleted files are moved into a `deleted-files/` folder per-user; consider centralizing or moving quarantine outside webroot as well.
 
-Immediate low-risk hardening steps (I can apply these if you want)
+Immediate low-risk hardening steps (Mitigation in progress)
 ---------------------------------------------------------------
 - Fix the `get-content` JSON bug (move `logActivity()` outside the returned array).
 - Deny `.php` and other executable extensions on upload and add a MIME whitelist check with `finfo_file()`.

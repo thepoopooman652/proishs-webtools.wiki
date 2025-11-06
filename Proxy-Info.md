@@ -8,10 +8,6 @@ Usage
 -----
 Review the scripts in the folder to determine the entry point. Run in a controlled local environment and test with safe endpoints.
 
-Security notes
---------------
-- Proxies can inadvertently leak headers or credentials if not configured correctly. Ensure the proxy does not forward sensitive headers or allow open forwarding.
-
 Testing
 -------
 Run the proxy locally and test with a limited set of known endpoints. Inspect logs for unexpected forwarded headers.

@@ -1,84 +1,95 @@
-## editor
+## Editor — web-based file editor
 
 Overview
 --------
-This directory implements a small web-based file editor consisting of a front-end UI (`index.php`) and a back-end JSON API (`api.php`) that reads/writes files under `files/`.
+This folder implements a single-page web-based file editor with a front-end UI and a server-side JSON API. The editor provides a file list view, text editing (CodeMirror), file upload, file creation, file deletion (soft-delete), and binary file streaming for media types.
 
-Files of interest
------------------
-- `index.php` — Single-page UI. Uses CodeMirror (CDN) to display and edit text files, and fetches data from `api.php` using the actions described below. Supports creating files, uploading, saving, deleting and viewing many common file types (images, audio, video, PDF).
-- `api.php` — Server-side router that exposes these actions: `list-files`, `get-content`, `create-file`, `save-file`, `upload-file`, `delete-file`. It stores per-request activity in `editor-log.json` and organizes user files in `files/<REMOTE_ADDR>/`.
-- `files/` — Storage area. Currently contains `welcome.txt`. `FILES_BASE_DIR` is defined in `api.php` as `__DIR__ . '/files/'`.
-
-API endpoints (summary)
------------------------
-- `api.php?action=list-files` (GET)
-  - Returns JSON with `files` array and `user_ip`.
-  - Lists shared files (root of `files/`) and files inside `files/<user_ip>/`.
-- `api.php?action=get-content&path=<path>` (GET)
-  - Returns file contents as JSON for text-like files (or streams binary data directly with the appropriate Content-Type).
-- `api.php?action=create-file` (POST)
-  - Parameters: `filename` (string). Creates an empty file in `files/<user_ip>/`.
-- `api.php?action=save-file` (POST)
-  - Parameters: `path`, `content`. Saves `content` to the resolved `path` (must be inside the user's IP folder).
-- `api.php?action=upload-file` (POST)
-  - Form file field: `uploadedFile`. Moves uploaded file into the user's folder. No explicit type whitelist currently.
-- `api.php?action=delete-file` (POST)
-  - Parameters: `path`. Moves the file into a `deleted-files/` subdirectory with a timestamp prefix (soft-delete).
-
-Security findings & recommended fixes (TODO) (prioritized)
---------------------------------------------------
-1. No authentication / weak user model (HIGH)
-	- Current design maps users to `$_SERVER['REMOTE_ADDR']`. This is not a secure identity: users behind NAT, proxies or load balancers can share IPs and REMOTE_ADDR can be spoofed in some setups.
-	- Recommendation: add authentication (session-based or token-based). Use authenticated usernames or IDs for per-user directories instead of REMOTE_ADDR.
-
-2. Upload validation missing (HIGH)
-	- `upload-file` does not validate file type, content, or size. This allows arbitrary files (including PHP) to be uploaded which could lead to remote code execution if the `files/` directory is web-accessible.
-	- Recommendations:
-	  - Deny executable extensions by default (.php, .phtml, .php3, .phar, etc.).
-	  - Enforce size limits (compare with PHP ini values) and a server-side whitelist of allowed MIME types using `finfo_file()`.
-	  - Store uploaded files outside the webroot or block PHP execution in the `files/` directory (webserver config or .htaccess with `php_flag engine off`).
-
-3. CSRF and unauthenticated POSTs (HIGH)
-	- All POST actions (create/save/upload/delete) lack CSRF protection and auth checks. Add CSRF tokens and require auth for state-changing endpoints.
-
-4. Possible information/logging privacy issues (MEDIUM)
-	- `logActivity()` writes `REMOTE_ADDR` and `HTTP_USER_AGENT` to `editor-log.json`. Logs may contain PII; ensure logs are access-restricted and rotated.
-	- Currently `logActivity()` suppresses errors with `@file_put_contents()`. Remove the error suppression and handle logging failures explicitly.
-
-5. Minor bug: odd JSON payload in `get-content` (MEDIUM)
-	- In the `get-content` branch the code does `echo json_encode([ logActivity('file_access', ...), 'success' => true, 'content' => ..., ... ]);` — `logActivity()` returns void, so this inserts a null/void value into the JSON array and mixes an array-style element with object-style keys. Fix by calling `logActivity()` on its own line before building the response, then echo a single associative array.
-
-6. Path resolution / existence checks (LOW)
-	- `get_safe_path()` requires files to already exist (returns false if file missing). This is OK for reads, but for operations that create files you should canonicalize / validate parent directory and intended destination carefully.
-
-7. Deletion quarantine location (LOW)
-	- Deleted files are moved into a `deleted-files/` folder per-user; consider centralizing or moving quarantine outside webroot as well.
-
-Immediate low-risk hardening steps (Mitigation in progress)
----------------------------------------------------------------
-- Fix the `get-content` JSON bug (move `logActivity()` outside the returned array).
-- Deny `.php` and other executable extensions on upload and add a MIME whitelist check with `finfo_file()`.
-- Add a simple server-side size cap (max upload size configurable in `api.php`).
-- Add a minimal CSRF check for POST endpoints (e.g., require a header `X-Requested-With: XMLHttpRequest` plus a session CSRF token) and fail early if missing.
-- Remove `@` error suppression and handle errors explicitly when creating directories or writing logs.
-- Add an `.htaccess` (for Apache) or server config snippet to disable PHP execution in `files/`.
-
-Recommended medium-term improvements
------------------------------------
-- Move `files/` outside the webroot or otherwise ensure uploaded files cannot be executed.
-- Replace IP-based user directories with authenticated user IDs or namespaces.
-- Add authentication and authorization (login/session). Require auth for all write actions.
-- Add request rate limiting and audit logging with rotation.
-- Add unit/integration tests around `get_safe_path()` and all API actions.
-- Provide a `.env.example` documenting required environment and configuration (e.g., upload limits), and add `editor-log.json` and `files/*` to `.gitignore` as appropriate.
-
-How to run (quick)
+Repository contents
 -------------------
-1. Ensure PHP (>=7.4 recommended) is available and that this directory is served by your webserver (or run PHP's built-in server for local dev):
+- `index.php` — Front-end UI. Uses CodeMirror for editing text files and includes client-side logic to display a file tree, handle uploads, and stream binary files. The UI supports single- and multi-file uploads and inline viewing of images, audio, video, and PDFs.
+- `api.php` — Server-side router exposing JSON endpoints and binary streaming behavior. Implemented actions include `list-files`, `get-content`, `create-file`, `save-file`, `upload-file`, and `delete-file`.
+- `files/` — Storage area containing shared files and per-user folders. The default configured base directory is `__DIR__ . '/files/'`.
 
-	php -S 127.0.0.1:8000 -t .
+API reference
+-------------
 
-2. Open `http://127.0.0.1:8000/index.php` in a browser.
+GET `api.php?action=list-files`
+- Returns a JSON object with `files` (array) and `user_ip`.
+- Each file entry contains: `name`, `path`, `size` (bytes), `type` (MIME type), and `readonly` (boolean).
 
-3. For production, follow hardening steps above (move `files/` outside webroot, add auth, block PHP execution in the upload folder).
+GET `api.php?action=get-content&path=<path>`
+- For text-like files returns JSON:
+
+```json
+{
+	"success": true,
+	"content": "...",
+	"mime": "text/plain"
+}
+```
+
+- For binary files the endpoint streams the file with the appropriate `Content-Type` and `Content-Length` headers.
+
+POST `api.php?action=create-file`
+- Parameters: `filename` (string). Creates an empty file under the caller's directory and returns a JSON success message with `path`.
+
+POST `api.php?action=save-file`
+- Parameters: `path`, `content`. Writes `content` to the resolved path and returns a JSON status object.
+
+POST `api.php?action=upload-file`
+- Multipart field: `uploadedFile`. Accepts an uploaded file and moves it into the caller's folder. Returns JSON with operation status.
+
+POST `api.php?action=delete-file`
+- Parameters: `path`. Performs a soft delete by moving the file into a `deleted-files/` subfolder with a timestamped name and returns a JSON status object.
+
+Data models and conventions
+---------------------------
+- File paths returned by `list-files` use either the root path (for shared files) or `user_ip/filename` for per-user entries.
+- MIME types are derived via `mime_content_type()` when available; empty files are labeled `text/plain`.
+
+Client examples
+---------------
+
+Fetch file list (browser):
+
+```js
+fetch('api.php?action=list-files')
+	.then(r => r.json())
+	.then(data => console.log(data.files));
+```
+
+Save a file (client):
+
+```js
+const form = new FormData();
+form.append('path', '127.0.0.1/myfile.txt');
+form.append('content', 'New content');
+fetch('api.php?action=save-file', { method: 'POST', body: form })
+	.then(r => r.json())
+	.then(res => console.log(res));
+```
+
+Developer guidance
+------------------
+- The front-end in `index.php` uses CodeMirror modes to determine editing behavior based on MIME type; mode detection is performed with `CodeMirror.findModeByMIME()`.
+- The server-side `get_safe_path()` function canonicalizes and validates file paths; it resolves paths using `realpath()` and only accepts files within the configured `FILES_BASE_DIR` or the per-user directory.
+- Per-user folders follow the pattern `files/<REMOTE_ADDR>/` by default. Alternate user identification mechanisms can be used by adapting the server-side code responsible for `user_dir` computation.
+
+Testing and local run
+---------------------
+Run the built-in PHP server from the `editor` directory to exercise the UI and API locally:
+
+```powershell
+cd 'C:\Users\Administrator\Documents\GitHub\proish-webtools\editor'
+php -S 127.0.0.1:8000 -t .
+```
+
+Open `http://127.0.0.1:8000/index.php` and exercise: file listing, open/save of text files, uploads, and viewing of media files.
+
+Changelog
+---------
+- 2025-11-06: Documented API contract, client usage examples, and developer guidance for path resolution and client integration.
+
+Notes
+-----
+This README provides a reference for integrating with the editor UI and server-side API and documents the expected request/response shapes for programmatic interaction.

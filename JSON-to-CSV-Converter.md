@@ -90,7 +90,7 @@ The application is built as a single-page PHP application that combines:
 
 ## File Structure
 
-### json2csv.php
+### index.php
 
 The main application file contains:
 
@@ -130,7 +130,7 @@ The main application file contains:
 ### For End Users
 
 1. **Open the Application**
-   - Navigate to json2csv.php in your web browser
+   - Navigate to index.php in your web browser
    - You'll see the JSON to CSV Converter interface
 
 2. **Upload Your JSON File**
